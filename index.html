@@ -35,6 +35,16 @@
   .hide{display:none}
   .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:.25s;pointer-events:none}
   .toast.show{opacity:1}
+  .mask{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;padding:18px;z-index:10}
+  .mask.hide{display:none}
+  .guide{background:#fff;border-radius:20px;max-width:420px;width:100%;padding:22px 20px 18px;text-align:center}
+  .guide .ok{font-size:22px;font-weight:800;color:#1a8a3a;margin-bottom:4px}
+  .guide .sub{font-size:15px;color:var(--mute);margin-bottom:14px}
+  .step{display:flex;align-items:center;gap:12px;text-align:left;background:var(--bg);border-radius:14px;padding:12px 14px;margin-bottom:10px;font-size:19px;font-weight:700}
+  .step .n{flex:0 0 36px;height:36px;border-radius:50%;background:var(--r);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
+  .step small{display:block;font-size:14px;font-weight:400;color:var(--mute)}
+  .guide .go{margin-top:6px}
+  .guide .back{background:none;border:0;color:var(--mute);font-size:15px;margin-top:10px;padding:6px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -63,7 +73,7 @@
 
   <section class="card">
     <h2>4. 服務您的經紀人 <small>選填</small></h2>
-    <input id="agent" placeholder="例如：梅芳、裕盛（不填也可以）">
+    <input id="agent" placeholder="填經紀人的名字（不填也可以）">
     <h2 style="margin-top:14px">想多說一句？ <small>選填</small></h2>
     <input id="extra" placeholder="例如：第一次買房也不緊張">
   </section>
@@ -81,6 +91,17 @@
   <p class="tip">到 Google 頁面後：<b>① 點星星 → ② 在文字框長按「貼上」→ ③ 按「發布」</b>。<br>評論內容都可以照您真實的感受修改，謝謝您 🙏</p>
 </main>
 <div class="toast" id="toast"></div>
+<div class="mask hide" id="guide">
+  <div class="guide">
+    <div class="ok">✅ 評論已經複製好了</div>
+    <div class="sub">等一下到 Google 頁面，只要做 3 件事：</div>
+    <div class="step"><span class="n">1</span><div>點星星 ⭐<small>照您的感受點幾顆</small></div></div>
+    <div class="step"><span class="n">2</span><div>長按文字框 → 點「貼上」<small>剛剛寫好的評論就會出現</small></div></div>
+    <div class="step"><span class="n">3</span><div>按「發布」<small>就完成了，謝謝您 🙏</small></div></div>
+    <button class="go" id="goNow">我知道了，前往 Google ➜</button>
+    <button class="back" id="guideBack">← 回去修改評論</button>
+  </div>
+</div>
 
 <script>
 /* ====== 設定：兩家店的 Google 評論連結（網址加 ?s=jianguo 就是建國店）====== */
@@ -192,9 +213,13 @@ async function copyText(){
 $("copy").onclick = async()=>{ if(await copyText()) toast("已複製 ✅"); };
 $("go").onclick = async()=>{
   await copyText();
-  toast("已複製，到 Google 長按貼上就好 ✅");
-  setTimeout(()=>{ location.href = GOOGLE_REVIEW_URL; }, 700);
+  $("guide").classList.remove("hide");
 };
+$("goNow").onclick = async()=>{
+  await copyText();   // 再複製一次，避免客人在中間按到別的東西
+  location.href = GOOGLE_REVIEW_URL;
+};
+$("guideBack").onclick = ()=> $("guide").classList.add("hide");
 
 seed = Math.floor(Math.random()*100);
 update();
