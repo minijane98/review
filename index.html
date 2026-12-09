@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>給我們一個評論｜永慶不動產</title>
+<style>
+  :root{--y:#f7b500;--r:#d6202a;--ink:#2b2b2b;--mute:#777;--bg:#fffaf0;--card:#fff;--line:#eee2c4}
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  body{margin:0;font-family:-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;background:var(--bg);color:var(--ink);line-height:1.6}
+  header{background:var(--y);padding:22px 18px 18px;text-align:center}
+  header .brand{font-size:22px;font-weight:800;color:var(--r);letter-spacing:2px}
+  header .shop{font-size:15px;font-weight:700;margin-top:2px}
+  header p{margin:10px 0 0;font-size:14px}
+  main{max-width:520px;margin:0 auto;padding:14px 14px 40px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+  h2{font-size:17px;margin:0 0 10px}
+  h2 small{font-weight:400;color:var(--mute);font-size:13px;margin-left:4px}
+  .stars{display:flex;justify-content:center;gap:6px}
+  .stars button{font-size:42px;line-height:1;background:none;border:0;color:#ddd;cursor:pointer;padding:2px}
+  .stars button.on{color:var(--y)}
+  .starlabel{text-align:center;color:var(--mute);font-size:14px;min-height:22px;margin-top:4px}
+  .chips{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1.5px solid var(--line);background:#fff;border-radius:999px;padding:8px 14px;font-size:15px;cursor:pointer;color:var(--ink)}
+  .chip.on{background:var(--r);border-color:var(--r);color:#fff}
+  textarea,input{width:100%;font:inherit;font-size:16px;border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
+  textarea{min-height:130px;resize:vertical}
+  .row{display:flex;gap:8px;margin-top:8px}
+  .btn{flex:1;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:700;cursor:pointer}
+  .btn.ghost{background:#fff;border:1.5px solid var(--line);color:var(--ink);flex:0 0 auto}
+  .go{display:block;width:100%;background:var(--r);color:#fff;border:0;border-radius:14px;padding:17px;font-size:18px;font-weight:800;cursor:pointer;box-shadow:0 4px 0 #a5141c}
+  .go:disabled{background:#ccc;box-shadow:none}
+  .tip{font-size:13.5px;color:var(--mute);margin:10px 2px 0}
+  .tip b{color:var(--ink)}
+  .hide{display:none}
+  .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#222;color:#fff;padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:.25s;pointer-events:none}
+  .toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">永慶不動產</div>
+  <div class="shop" id="shopName">鶯歌鳳鳴站前加盟店</div>
+  <p>謝謝您！點幾下就寫好評論 😊</p>
+</header>
+
+<main>
+  <section class="card">
+    <h2>1. 整體滿意度</h2>
+    <div class="stars" id="stars"></div>
+    <div class="starlabel" id="starLabel">請點星星</div>
+  </section>
+
+  <section class="card">
+    <h2>2. 您是？</h2>
+    <div class="chips" id="role"></div>
+  </section>
+
+  <section class="card">
+    <h2 id="likeTitle">3. 印象最深的地方 <small>可複選</small></h2>
+    <div class="chips" id="likes"></div>
+  </section>
+
+  <section class="card">
+    <h2>4. 服務您的經紀人 <small>選填</small></h2>
+    <input id="agent" placeholder="例如：梅芳、裕盛（不填也可以）">
+    <h2 style="margin-top:14px">想多說一句？ <small>選填</small></h2>
+    <input id="extra" placeholder="例如：第一次買房也不緊張">
+  </section>
+
+  <section class="card">
+    <h2>5. 評論內容 <small>可以直接修改</small></h2>
+    <textarea id="text" placeholder="選好上面的選項，這裡會自動幫您寫好"></textarea>
+    <div class="row">
+      <button class="btn ghost" id="reroll">🔄 換個說法</button>
+      <button class="btn ghost" id="copy">📋 只複製</button>
+    </div>
+  </section>
+
+  <button class="go" id="go" disabled>複製評論，前往 Google 貼上 ➜</button>
+  <p class="tip">到 Google 頁面後：<b>① 點星星 → ② 在文字框長按「貼上」→ ③ 按「發布」</b>。<br>評論內容都可以照您真實的感受修改，謝謝您 🙏</p>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ====== 設定：兩家店的 Google 評論連結（網址加 ?s=jianguo 就是建國店）====== */
+const SHOPS = {
+  fengming: { name:"鶯歌鳳鳴站前加盟店", short:"永慶鳳鳴站前店", url:"請填入鳳鳴站前店的Google評論連結" },
+  jianguo:  { name:"鶯歌建國捷運加盟店", short:"永慶建國捷運店", url:"請填入建國捷運店的Google評論連結" },
+};
+const CUR = SHOPS[new URLSearchParams(location.search).get("s")] || SHOPS.fengming;
+const GOOGLE_REVIEW_URL = CUR.url;
+const SHOP = CUR.short;
+document.getElementById("shopName").textContent = CUR.name;
+document.title = "給我們一個評論｜永慶不動產 " + CUR.name;
+
+const STAR_LABELS = ["", "很不滿意", "不太滿意", "普通", "滿意", "非常滿意！"];
+const ROLES = ["買房", "賣房", "買房也賣房", "租屋／出租", "只是來諮詢"];
+const GOOD = [
+  {k:"專業",  s:["很專業，問什麼都答得出來","專業度很夠，很多細節都幫我們想到","對法規、稅務很熟，講得很清楚"]},
+  {k:"親切有耐心", s:["態度親切又有耐心","很有耐心，問再多次也不會不耐煩","人很好相處，溝通起來很舒服"]},
+  {k:"回覆很快", s:["訊息回得很快","有問題傳 LINE 很快就回","聯絡很即時，不用一直等"]},
+  {k:"價格分析透明", s:["行情跟價格分析得很透明","會拿實價登錄給我們參考，價格講得很實在","議價時很透明，不會亂喊價"]},
+  {k:"帶看用心", s:["帶看很用心，優缺點都會講","看屋時連周邊環境都會介紹","帶看安排得很順，很配合我們的時間"]},
+  {k:"貸款／稅務幫很多", s:["貸款跟稅務都幫忙試算得很清楚","頭期款、每月要繳多少都幫我們算好","房地合一稅的問題也解釋得很白話"]},
+  {k:"在地很熟", s:["對鶯歌在地很熟","連鶯歌哪裡生活機能好都講得出來","在地資訊很豐富，給了很多實用建議"]},
+  {k:"不會硬推銷", s:["完全不會硬推銷","不會給壓力，讓我們自己慢慢考慮","會站在我們的角度想，不會只想成交"]},
+  {k:"交屋很順利", s:["從簽約到交屋都處理得很順利","流程每一步都會先講清楚，交屋很順","後續交屋的事也處理得很好"]},
+  {k:"賣得快又好", s:["很快就幫我們把房子賣掉了","幫我們賣得很順，價格也滿意","行銷很用心，很快就有人來看"]},
+];
+const BAD = [
+  {k:"回覆比較慢", s:["訊息回覆可以再快一點","有時候聯絡不太到人"]},
+  {k:"說明不夠清楚", s:["有些流程可以再講清楚一點","費用的部分希望一開始就說明清楚"]},
+  {k:"物件資訊不符", s:["物件資訊跟現場有點落差","希望物件資料可以更準確"]},
+  {k:"價格不理想", s:["價格上沒有談到理想","議價的部分希望可以更積極"]},
+  {k:"服務態度", s:["服務態度還有進步空間","希望溝通時可以更有耐心"]},
+  {k:"其他", s:["還有一些地方可以再加強"]},
+];
+
+let stars = 0, role = "", picked = new Set(), seed = 0;
+const $ = id => document.getElementById(id);
+const pick = (arr, n) => arr[(n % arr.length + arr.length) % arr.length];
+
+function renderStars(){
+  $("stars").innerHTML = [1,2,3,4,5].map(i=>`<button data-i="${i}" class="${i<=stars?'on':''}" aria-label="${i}星">★</button>`).join("");
+  $("starLabel").textContent = stars ? STAR_LABELS[stars] : "請點星星";
+}
+function chips(el, items, isOn, onClick){
+  el.innerHTML = items.map(t=>`<button class="chip ${isOn(t)?'on':''}">${t}</button>`).join("");
+  [...el.children].forEach((b,i)=>b.onclick=()=>onClick(items[i]));
+}
+function listNow(){ return stars && stars<=3 ? BAD : GOOD; }
+function renderAll(){
+  renderStars();
+  chips($("role"), ROLES, t=>t===role, t=>{role = role===t?"":t; update();});
+  const L = listNow();
+  $("likeTitle").innerHTML = (stars && stars<=3 ? "3. 哪裡可以做得更好？" : "3. 印象最深的地方") + " <small>可複選</small>";
+  chips($("likes"), L.map(x=>x.k), t=>picked.has(t), t=>{picked.has(t)?picked.delete(t):picked.add(t); update();});
+}
+
+function compose(){
+  if(!stars) return "";
+  const agent = $("agent").value.trim();
+  const extra = $("extra").value.trim();
+  const who = agent ? `${agent}` : pick(["經紀人","服務我們的經紀人","這邊的經紀人"], seed);
+  const roleTxt = {
+    "買房":"這次在"+SHOP+"買房，", "賣房":"這次委託"+SHOP+"賣房，", "買房也賣房":"這次在"+SHOP+"換屋，一買一賣，",
+    "租屋／出租":"這次透過"+SHOP+"處理租屋，", "只是來諮詢":"之前到"+SHOP+"諮詢買賣房的問題，"
+  }[role] || pick(["這次給"+SHOP+"服務，","在"+SHOP+"的經驗，"], seed);
+  const L = listNow();
+  const items = L.filter(x=>picked.has(x.k)).map((x,i)=>pick(x.s, seed+i));
+
+  let t = "";
+  if(stars>=4){
+    const open = pick(stars===5?["整體非常滿意！","真的很推薦！","很開心有找對人！"]:["整體來說很滿意。","服務算是很不錯。"], seed);
+    t = roleTxt + open;
+    if(items.length) t += who + items.join("，") + "。";
+    if(extra) t += extra + (/[。！!？?]$/.test(extra)?"":"。");
+    t += pick(stars===5?["有買賣房需求的朋友，很推薦來找他們！","在鶯歌想買房賣房，推薦這家！","謝謝一路的幫忙 🙏"]:["謝謝幫忙！","推薦給有需要的朋友。"], seed+1);
+  }else{
+    t = roleTxt + pick(["整體還可以，不過有些地方希望改進。","有一些想法想回饋給店家。"], seed);
+    if(items.length) t += items.join("，") + "。";
+    if(extra) t += extra + (/[。！!？?]$/.test(extra)?"":"。");
+    t += "希望之後可以更好。";
+  }
+  return t;
+}
+let userEdited = false;
+function update(){
+  renderAll();
+  if(!userEdited) $("text").value = compose();
+  $("go").disabled = !stars;
+}
+
+$("stars").onclick = e=>{
+  const i = +e.target.dataset.i; if(!i) return;
+  const wasGood = stars>=4 || stars===0, nowGood = i>=4;
+  if(stars && wasGood!==nowGood) picked.clear();
+  stars = i; userEdited = false; update();
+};
+$("agent").oninput = $("extra").oninput = ()=>{ userEdited=false; update(); };
+$("text").oninput = ()=>{ userEdited = true; };
+$("reroll").onclick = ()=>{ seed++; userEdited=false; update(); };
+
+function toast(m){ const t=$("toast"); t.textContent=m; t.classList.add("show"); setTimeout(()=>t.classList.remove("show"),1800); }
+async function copyText(){
+  const v = $("text").value;
+  try{ await navigator.clipboard.writeText(v); }
+  catch(e){ $("text").select(); document.execCommand("copy"); }
+  return v;
+}
+$("copy").onclick = async()=>{ if(await copyText()) toast("已複製 ✅"); };
+$("go").onclick = async()=>{
+  await copyText();
+  toast("已複製，到 Google 長按貼上就好 ✅");
+  setTimeout(()=>{ location.href = GOOGLE_REVIEW_URL; }, 700);
+};
+
+seed = Math.floor(Math.random()*100);
+update();
+</script>
+</body>
+</html>
