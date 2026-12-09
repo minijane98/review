@@ -88,7 +88,7 @@
   </section>
 
   <button class="go" id="go" disabled>複製評論，前往 Google 貼上 ➜</button>
-  <p class="tip">到 Google 頁面後：<b>① 點星星 → ② 點一下文字框 → 點「貼上」→ ③ 按「發布」</b>。<br>評論內容都可以照您真實的感受修改，謝謝您 🙏</p>
+  <p class="tip">到 Google 頁面後：<b>① 點星星 → ② 長按文字框 → 點「貼上」→ ③ 按「發布」</b>。<br>評論內容都可以照您真實的感受修改，謝謝您 🙏</p>
 </main>
 <div class="toast" id="toast"></div>
 <div class="mask hide" id="guide">
@@ -96,7 +96,7 @@
     <div class="ok">✅ 評論已經複製好了</div>
     <div class="sub">等一下到 Google 頁面，只要做 3 件事：</div>
     <div class="step"><span class="n">1</span><div>點星星 ⭐<small>照您的感受點幾顆</small></div></div>
-    <div class="step"><span class="n">2</span><div>點一下文字框 → 點「貼上」<small>有些手機鍵盤上方會直接出現評論，點它就好</small></div></div>
+    <div class="step"><span class="n">2</span><div>長按文字框 → 點「貼上」<small>有些手機鍵盤上方會直接出現評論，點它就好</small></div></div>
     <div class="step"><span class="n">3</span><div>按「發布」<small>就完成了，謝謝您 🙏</small></div></div>
     <button class="go" id="goNow">我知道了，前往 Google ➜</button>
     <button class="back" id="guideBack">← 回去修改評論</button>
@@ -115,21 +115,17 @@ const SHOP = CUR.short;
 document.getElementById("shopName").textContent = CUR.name;
 document.title = "給我們一個評論｜永慶不動產 " + CUR.name;
 
-/* ====== 手機判斷：iPhone 改開「Google 地圖 App」（App 裡已經登入，不用打帳密）====== */
+/* ====== 手機判斷：iPhone 用 Safari 直接開寫評論畫面；Android App 內瀏覽器交給 Chrome ====== */
 const UA = navigator.userAgent;
 const IS_IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
 const IS_ANDROID = /Android/i.test(UA);
 const PLACE_ID = CUR.url.split("placeid=")[1];
 const FULLNAME = "永慶不動產" + CUR.name;
-const MAPS_PATH = "www.google.com/maps/search/?api=1&query=" + encodeURIComponent(FULLNAME) + "&query_place_id=" + PLACE_ID;
+// iPhone 是不是已經在 Safari 裡（App 內建瀏覽器的 UA 通常沒有 "Safari" 字樣）
+const IN_SAFARI = IS_IOS && /Safari\//.test(UA) && !/CriOS|FxiOS|EdgiOS| Line\/|FBAN|FBAV|Instagram/i.test(UA);
 // LINE 內建瀏覽器沒登入 Google → 自動改用手機預設瀏覽器打開
 if (/ Line\//i.test(UA) && !/openExternalBrowser=1/.test(location.search)) {
   location.replace(location.href + (location.search ? "&" : "?") + "openExternalBrowser=1");
-}
-if (IS_IOS) {   // iPhone 在 Google 地圖 App 裡的步驟
-  document.querySelector("#guide .sub").textContent = "等一下會打開「Google 地圖」，只要做 3 件事：";
-  document.querySelector("#guide .step div").innerHTML = "點「評論」→ 點星星 ⭐<small>照您的感受點幾顆</small>";
-  document.getElementById("goNow").textContent = "我知道了，打開 Google 地圖 ➜";
 }
 
 const STAR_LABELS = ["", "很不滿意", "不太滿意", "普通", "滿意", "非常滿意！"];
@@ -234,13 +230,9 @@ $("go").onclick = async()=>{
 };
 $("goNow").onclick = async()=>{
   await copyText();   // 再複製一次，避免客人在中間按到別的東西
-  if (IS_IOS) {
-    // 先試著打開 Google 地圖 App（已登入）；1.5 秒內沒跳走 = 沒裝 App → 改開網頁版
-    let left = false;
-    const mark = ()=>{ if (document.hidden) left = true; };
-    document.addEventListener("visibilitychange", mark);
-    location.href = "comgooglemapsurl://" + MAPS_PATH;
-    setTimeout(()=>{ if (!left && !document.hidden) location.href = GOOGLE_REVIEW_URL; }, 1500);
+  if (IS_IOS && !IN_SAFARI) {
+    // 在別的 App 裡掃的 → 改用 Safari 打開寫評論畫面（實測 iPhone 可直接到評論框）
+    location.href = GOOGLE_REVIEW_URL.replace("https://", "x-safari-https://");
   } else if (IS_ANDROID && /; wv\)/.test(UA)) {
     // Android 的 App 內建瀏覽器沒登入 → 交給 Chrome（手機的 Google 帳號已登入）
     location.href = "intent://" + GOOGLE_REVIEW_URL.replace("https://","") +
