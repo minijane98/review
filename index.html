@@ -85,8 +85,8 @@
 <script>
 /* ====== 設定：兩家店的 Google 評論連結（網址加 ?s=jianguo 就是建國店）====== */
 const SHOPS = {
-  fengming: { name:"鶯歌鳳鳴站前加盟店", short:"永慶鳳鳴站前店", url:"請填入鳳鳴站前店的Google評論連結" },
-  jianguo:  { name:"鶯歌建國捷運加盟店", short:"永慶建國捷運店", url:"請填入建國捷運店的Google評論連結" },
+  fengming: { name:"鶯歌鳳鳴站前加盟店", short:"永慶鳳鳴站前店", url:"https://search.google.com/local/writereview?placeid=ChIJzeFWY28faDQRBvA6FIbdWxY" },
+  jianguo:  { name:"鶯歌建國捷運加盟店", short:"永慶建國捷運店", url:"https://search.google.com/local/writereview?placeid=ChIJowd8qPEfaDQRdlBBgtG5Qtw" },
 };
 const CUR = SHOPS[new URLSearchParams(location.search).get("s")] || SHOPS.fengming;
 const GOOGLE_REVIEW_URL = CUR.url;
