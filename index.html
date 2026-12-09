@@ -115,6 +115,23 @@ const SHOP = CUR.short;
 document.getElementById("shopName").textContent = CUR.name;
 document.title = "給我們一個評論｜永慶不動產 " + CUR.name;
 
+/* ====== 手機判斷：iPhone 改開「Google 地圖 App」（App 裡已經登入，不用打帳密）====== */
+const UA = navigator.userAgent;
+const IS_IOS = /iPhone|iPad|iPod/i.test(UA) || (navigator.platform==="MacIntel" && navigator.maxTouchPoints>1);
+const IS_ANDROID = /Android/i.test(UA);
+const PLACE_ID = CUR.url.split("placeid=")[1];
+const FULLNAME = "永慶不動產" + CUR.name;
+const MAPS_PATH = "www.google.com/maps/search/?api=1&query=" + encodeURIComponent(FULLNAME) + "&query_place_id=" + PLACE_ID;
+// LINE 內建瀏覽器沒登入 Google → 自動改用手機預設瀏覽器打開
+if (/ Line\//i.test(UA) && !/openExternalBrowser=1/.test(location.search)) {
+  location.replace(location.href + (location.search ? "&" : "?") + "openExternalBrowser=1");
+}
+if (IS_IOS) {   // iPhone 在 Google 地圖 App 裡的步驟
+  document.querySelector("#guide .sub").textContent = "等一下會打開「Google 地圖」，只要做 3 件事：";
+  document.querySelector("#guide .step div").innerHTML = "點「評論」→ 點星星 ⭐<small>照您的感受點幾顆</small>";
+  document.getElementById("goNow").textContent = "我知道了，打開 Google 地圖 ➜";
+}
+
 const STAR_LABELS = ["", "很不滿意", "不太滿意", "普通", "滿意", "非常滿意！"];
 const ROLES = ["買房", "賣房", "買房也賣房", "租屋／出租", "只是來諮詢"];
 const GOOD = [
@@ -217,7 +234,20 @@ $("go").onclick = async()=>{
 };
 $("goNow").onclick = async()=>{
   await copyText();   // 再複製一次，避免客人在中間按到別的東西
-  location.href = GOOGLE_REVIEW_URL;
+  if (IS_IOS) {
+    // 先試著打開 Google 地圖 App（已登入）；1.5 秒內沒跳走 = 沒裝 App → 改開網頁版
+    let left = false;
+    const mark = ()=>{ if (document.hidden) left = true; };
+    document.addEventListener("visibilitychange", mark);
+    location.href = "comgooglemapsurl://" + MAPS_PATH;
+    setTimeout(()=>{ if (!left && !document.hidden) location.href = GOOGLE_REVIEW_URL; }, 1500);
+  } else if (IS_ANDROID && /; wv\)/.test(UA)) {
+    // Android 的 App 內建瀏覽器沒登入 → 交給 Chrome（手機的 Google 帳號已登入）
+    location.href = "intent://" + GOOGLE_REVIEW_URL.replace("https://","") +
+      "#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=" + encodeURIComponent(GOOGLE_REVIEW_URL) + ";end";
+  } else {
+    location.href = GOOGLE_REVIEW_URL;
+  }
 };
 $("guideBack").onclick = ()=> $("guide").classList.add("hide");
 
